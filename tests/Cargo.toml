@@ -1,0 +1,28 @@
+[package]
+name = "pilotzero-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+pilotzero-core.workspace = true
+pilotzero-capture.workspace = true
+pilotzero-a11y.workspace = true
+pilotzero-input.workspace = true
+pilotzero-audio.workspace = true
+pilotzero-safety.workspace = true
+pilotzero-llm.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+serde_json.workspace = true
+zune-jpeg.workspace = true
+base64.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#F3F2EE"/>
+
+  <!-- Architectural hairline grid -->
+  <g stroke="#DFDDD5" stroke-width="1">
+    <line x1="64" y1="0" x2="64" y2="640"/>
+    <line x1="128" y1="0" x2="128" y2="640"/>
+    <line x1="192" y1="0" x2="192" y2="640"/>
+    <line x1="256" y1="0" x2="256" y2="640"/>
+    <line x1="320" y1="0" x2="320" y2="640"/>
+    <line x1="384" y1="0" x2="384" y2="640"/>
+    <line x1="448" y1="0" x2="448" y2="640"/>
+    <line x1="512" y1="0" x2="512" y2="640"/>
+    <line x1="576" y1="0" x2="576" y2="640"/>
+    <line x1="640" y1="0" x2="640" y2="640"/>
+    <line x1="704" y1="0" x2="704" y2="640"/>
+    <line x1="768" y1="0" x2="768" y2="640"/>
+    <line x1="832" y1="0" x2="832" y2="640"/>
+    <line x1="896" y1="0" x2="896" y2="640"/>
+    <line x1="960" y1="0" x2="960" y2="640"/>
+    <line x1="1024" y1="0" x2="1024" y2="640"/>
+    <line x1="1088" y1="0" x2="1088" y2="640"/>
+    <line x1="1152" y1="0" x2="1152" y2="640"/>
+    <line x1="1216" y1="0" x2="1216" y2="640"/>
+
+    <line x1="0" y1="64" x2="1280" y2="64"/>
+    <line x1="0" y1="128" x2="1280" y2="128"/>
+    <line x1="0" y1="192" x2="1280" y2="192"/>
+    <line x1="0" y1="256" x2="1280" y2="256"/>
+    <line x1="0" y1="320" x2="1280" y2="320"/>
+    <line x1="0" y1="384" x2="1280" y2="384"/>
+    <line x1="0" y1="448" x2="1280" y2="448"/>
+    <line x1="0" y1="512" x2="1280" y2="512"/>
+    <line x1="0" y1="576" x2="1280" y2="576"/>
+  </g>
+
+  <!-- Corner cross-ticks -->
+  <g stroke="#111113" stroke-width="1.5" stroke-opacity="0.45">
+    <line x1="48" y1="64" x2="80" y2="64"/>
+    <line x1="64" y1="48" x2="64" y2="80"/>
+    <line x1="1200" y1="64" x2="1232" y2="64"/>
+    <line x1="1216" y1="48" x2="1216" y2="80"/>
+    <line x1="48" y1="576" x2="80" y2="576"/>
+    <line x1="64" y1="560" x2="64" y2="592"/>
+    <line x1="1200" y1="576" x2="1232" y2="576"/>
+    <line x1="1216" y1="560" x2="1216" y2="592"/>
+  </g>
+
+  <!-- Left emblem: bold #111113 diagonally sliced zero + #FF4F00 square -->
+  <defs>
+    <mask id="banner-zero-cut">
+      <rect width="1280" height="640" fill="#FFFFFF"/>
+      <polygon points="104,504 452,156 484,188 136,536" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#banner-zero-cut)">
+    <path fill="#111113" fill-rule="evenodd" d="
+      M 294 126
+      C 386 126, 448 188, 448 280
+      L 448 360
+      C 448 452, 386 514, 294 514
+      C 202 514, 140 452, 140 360
+      L 140 280
+      C 140 188, 202 126, 294 126 Z
+      M 294 206
+      C 246 206, 222 234, 222 284
+      L 222 356
+      C 222 406, 246 434, 294 434
+      C 342 434, 366 406, 366 356
+      L 366 284
+      C 366 234, 342 206, 294 206 Z
+    "/>
+  </g>
+  <rect x="298" y="206" width="68" height="68" fill="#FF4F00"/>
+
+  <!-- Right typography -->
+  <g transform="translate(528, 0)">
+    <rect x="0" y="204" width="12" height="12" fill="#FF4F00"/>
+    <text x="24" y="215" fill="#52525A" font-family="Consolas, monospace" font-size="16" font-weight="700" letter-spacing="3">V1.0.0  ·  WINDOWS / MACOS / LINUX</text>
+    <text x="0" y="328" fill="#111113" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="112" font-weight="700" letter-spacing="-3">Pilot Zero</text>
+    <text x="2" y="384" fill="#52525A" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="400">Free, real-time desktop AI agent.</text>
+    <line x1="0" y1="428" x2="620" y2="428" stroke="#DFDDD5" stroke-width="1.5"/>
+    <text x="0" y="464" fill="#52525A" font-family="Consolas, monospace" font-size="16" letter-spacing="1.5">ACT MODE  ·  GUIDE HUD  ·  LOCAL &amp; LIVE  ·  $0</text>
+  </g>
+</svg>

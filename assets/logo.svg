@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#111113"/>
+  <defs>
+    <mask id="zero-cut">
+      <rect width="1024" height="1024" fill="#FFFFFF"/>
+      <polygon points="104,884 854,134 918,198 168,948" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#zero-cut)">
+    <path fill="#F4F4F0" fill-rule="evenodd" d="
+      M 512 164
+      C 686 164, 804 282, 804 456
+      L 804 568
+      C 804 742, 686 860, 512 860
+      C 338 860, 220 742, 220 568
+      L 220 456
+      C 220 282, 338 164, 512 164 Z
+      M 512 318
+      C 424 318, 376 372, 376 462
+      L 376 562
+      C 376 652, 424 706, 512 706
+      C 600 706, 648 652, 648 562
+      L 648 462
+      C 648 372, 600 318, 512 318 Z
+    "/>
+  </g>
+  <rect x="520" y="318" width="128" height="128" fill="#FF4F00"/>
+</svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#111113"/>
+
+  <!-- Subtle architectural hairline frame -->
+  <rect x="72" y="72" width="1776" height="936" fill="none" stroke="#27272A" stroke-width="1"/>
+
+  <!-- Top-left RELEASE 1.0 badge -->
+  <rect x="136" y="140" width="20" height="20" fill="#FF4F00"/>
+  <text x="174" y="158" fill="#F4F4F0" font-family="Consolas, monospace" font-size="24" font-weight="700" letter-spacing="4">RELEASE 1.0</text>
+
+  <!-- Right-side giant Swiss slashed-zero emblem -->
+  <defs>
+    <mask id="card-zero-cut">
+      <rect width="1920" height="1080" fill="#FFFFFF"/>
+      <polygon points="1180,790 1750,220 1806,276 1236,846" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#card-zero-cut)">
+    <path fill="#F4F4F0" fill-rule="evenodd" d="
+      M 1490 220
+      C 1632 220, 1726 314, 1726 456
+      L 1726 574
+      C 1726 716, 1632 810, 1490 810
+      C 1348 810, 1254 716, 1254 574
+      L 1254 456
+      C 1254 314, 1348 220, 1490 220 Z
+      M 1490 344
+      C 1418 344, 1378 390, 1378 462
+      L 1378 568
+      C 1378 640, 1418 686, 1490 686
+      C 1562 686, 1602 640, 1602 568
+      L 1602 462
+      C 1602 390, 1562 344, 1490 344 Z
+    "/>
+  </g>
+  <rect x="1496" y="346" width="106" height="106" fill="#FF4F00"/>
+
+  <!-- Main hero typography -->
+  <text x="132" y="510" fill="#F4F4F0" font-family="Bahnschrift, Segoe UI, Arial, sans-serif" font-size="184" font-weight="700" letter-spacing="-5">Pilot Zero</text>
+  <text x="138" y="592" fill="#A1A1AA" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="400">Open-source desktop control. Zero subscription.</text>
+
+  <!-- 1px divider -->
+  <line x1="136" y1="846" x2="1784" y2="846" stroke="#27272A" stroke-width="1"/>
+
+  <!-- Bottom stat row -->
+  <text x="136" y="924" fill="#F4F4F0" font-family="Consolas, monospace" font-size="34" font-weight="700">16 MB Rust</text>
+  <line x1="468" y1="888" x2="468" y2="938" stroke="#27272A" stroke-width="1.5"/>
+  <text x="518" y="924" fill="#F4F4F0" font-family="Consolas, monospace" font-size="34" font-weight="700">$0 Local &amp; Live</text>
+  <line x1="948" y1="888" x2="948" y2="938" stroke="#27272A" stroke-width="1.5"/>
+  <text x="998" y="924" fill="#F4F4F0" font-family="Consolas, monospace" font-size="34" font-weight="700">Esc × 2 Kill Switch</text>
+</svg>

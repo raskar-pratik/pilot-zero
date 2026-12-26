@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="zero-cut-tray">
+      <rect width="1024" height="1024" fill="#FFFFFF"/>
+      <polygon points="104,884 854,134 918,198 168,948" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#zero-cut-tray)">
+    <path fill="#F4F4F0" fill-rule="evenodd" d="
+      M 512 112
+      C 716 112, 856 252, 856 456
+      L 856 568
+      C 856 772, 716 912, 512 912
+      C 308 912, 168 772, 168 568
+      L 168 456
+      C 168 252, 308 112, 512 112 Z
+      M 512 288
+      C 412 288, 356 352, 356 458
+      L 356 566
+      C 356 672, 412 736, 512 736
+      C 612 736, 668 672, 668 566
+      L 668 458
+      C 668 352, 612 288, 512 288 Z
+    "/>
+  </g>
+  <rect x="524" y="294" width="144" height="144" fill="#FF4F00"/>
+</svg>

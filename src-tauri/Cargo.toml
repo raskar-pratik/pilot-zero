@@ -1,0 +1,44 @@
+[package]
+name = "pilotzero"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pilot Zero: Real-time, open-source, cross-platform desktop control and co-pilot agent."
+
+[lib]
+name = "pilotzero_app_lib"
+crate-type = ["staticlib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.2", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2.2"
+tauri-plugin-single-instance = "2.2"
+tauri-plugin-autostart = "2.2"
+pilotzero-core.workspace = true
+pilotzero-capture.workspace = true
+pilotzero-a11y.workspace = true
+pilotzero-input.workspace = true
+pilotzero-audio.workspace = true
+pilotzero-safety.workspace = true
+pilotzero-llm.workspace = true
+zune-jpeg.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+keyring.workspace = true
+parking_lot.workspace = true
+uuid.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[lints]
+workspace = true
