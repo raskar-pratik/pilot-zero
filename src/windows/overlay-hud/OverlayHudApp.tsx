@@ -1,86 +1,120 @@
 import { useEffect } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { IconCheck, IconClose } from '@/components/Icons';
+import { Kbd } from '@/components/Kbd';
 import { usePilotZeroStore } from '@/lib/store';
 import type { OverlayAnnotation } from '@/lib/types';
 
-/** Converts canonical [0, 1000] normalized coords into SVG viewBox [0, 1000] coords. */
 const toSvg = (v: number): number => Math.max(0, Math.min(1000, v));
+
+const PRIMARY_ORANGE = '#FF4F00';
+const SECONDARY_INK = '#F4F4F0';
+const HALO_INK = '#111113';
+
+/** Swiss registration corner brackets with dual-keyline halo for light/dark wallpaper legibility. */
+function CornerBrackets({
+  x,
+  y,
+  w,
+  h,
+  stroke,
+  pulse = false,
+  showCenter = false,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  stroke: string;
+  pulse?: boolean;
+  showCenter?: boolean;
+}) {
+  const len = Math.max(8, Math.min(22, Math.min(w, h) * 0.28));
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const path = [
+    `M ${x} ${y + len} L ${x} ${y} L ${x + len} ${y}`,
+    `M ${x + w - len} ${y} L ${x + w} ${y} L ${x + w} ${y + len}`,
+    `M ${x + w} ${y + h - len} L ${x + w} ${y + h} L ${x + w - len} ${y + h}`,
+    `M ${x + len} ${y + h} L ${x} ${y + h} L ${x} ${y + h - len}`,
+  ].join(' ');
+
+  return (
+    <g className={pulse ? 'pz-bracket-pulse' : undefined}>
+      {/* Halo outer keyline */}
+      <path d={path} fill="none" stroke={HALO_INK} strokeWidth={5} strokeLinecap="square" strokeLinejoin="miter" />
+      {/* Sharp primary vector stroke */}
+      <path d={path} fill="none" stroke={stroke} strokeWidth={2.2} strokeLinecap="square" strokeLinejoin="miter" />
+      {showCenter && (
+        <>
+          <line x1={cx - 6} y1={cy} x2={cx + 6} y2={cy} stroke={HALO_INK} strokeWidth={4} />
+          <line x1={cx} y1={cy - 6} x2={cx} y2={cy + 6} stroke={HALO_INK} strokeWidth={4} />
+          <line x1={cx - 6} y1={cy} x2={cx + 6} y2={cy} stroke={stroke} strokeWidth={1.6} />
+          <line x1={cx} y1={cy - 6} x2={cx} y2={cy + 6} stroke={stroke} strokeWidth={1.6} />
+        </>
+      )}
+    </g>
+  );
+}
+
+/** Solid matte #111113 inline SVG drafting tag with 6x6 #FF4F00 square pip. */
+function DraftingTag({ x, y, label }: { x: number; y: number; label: string }) {
+  const estWidth = Math.max(72, label.length * 6.8 + 26);
+  const tagX = Math.max(8, Math.min(1000 - estWidth - 8, x - estWidth / 2));
+  const tagY = Math.max(8, Math.min(968, y));
+  return (
+    <g transform={`translate(${tagX}, ${tagY})`}>
+      <rect width={estWidth} height={22} rx={4} fill={HALO_INK} stroke="#27272A" strokeWidth={1} />
+      <rect x={7} y={8} width={6} height={6} fill={PRIMARY_ORANGE} />
+      <text
+        x={19}
+        y={14.5}
+        fill={SECONDARY_INK}
+        fontSize={10.5}
+        fontWeight={600}
+        fontFamily="Geist Mono, SF Mono, Cascadia Mono, ui-monospace, monospace"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
 
 function renderAnnotation(ann: OverlayAnnotation) {
   switch (ann.shape) {
     case 'ring': {
+      // Precision Swiss corner-registration reticle replacing neon circles.
       const cx = toSvg(ann.center.x);
       const cy = toSvg(ann.center.y);
-      const r = Math.max(10, Math.min(120, ann.radius));
+      const half = Math.max(18, Math.min(90, ann.radius));
+      const x = cx - half;
+      const y = cy - half;
       return (
         <g key={ann.id}>
-          <circle
-            cx={cx}
-            cy={cy}
-            r={r}
-            fill="none"
-            stroke={ann.color}
-            strokeWidth={3.2}
-            className={ann.pulse ? 'animate-pulse-ring' : undefined}
+          <CornerBrackets
+            x={x}
+            y={y}
+            w={half * 2}
+            h={half * 2}
+            stroke={PRIMARY_ORANGE}
+            pulse={ann.pulse}
+            showCenter
           />
-          <circle cx={cx} cy={cy} r={r * 0.22} fill={ann.color} opacity={0.85} />
-          {ann.label && (
-            <g transform={`translate(${cx}, ${Math.max(24, cy - r - 10)})`}>
-              <rect
-                x={-Math.max(36, ann.label.length * 3.8 + 12)}
-                y={-15}
-                width={Math.max(72, ann.label.length * 7.6 + 24)}
-                height={24}
-                rx={8}
-                fill="rgba(17,17,19,0.94)"
-                stroke={ann.color}
-                strokeWidth={1.2}
-              />
-              <text
-                textAnchor="middle"
-                dominantBaseline="central"
-                y={-3}
-                fill="#F4F4F0"
-                fontSize={12}
-                fontWeight={600}
-              >
-                {ann.label}
-              </text>
-            </g>
-          )}
+          {ann.label && <DraftingTag x={cx} y={y - 28} label={ann.label} />}
         </g>
       );
     }
     case 'rect': {
       const x = toSvg(ann.rect.x);
       const y = toSvg(ann.rect.y);
-      const w = Math.max(4, Math.min(1000 - x, ann.rect.width));
-      const h = Math.max(4, Math.min(1000 - y, ann.rect.height));
+      const w = Math.max(10, Math.min(1000 - x, ann.rect.width));
+      const h = Math.max(10, Math.min(1000 - y, ann.rect.height));
       return (
         <g key={ann.id}>
-          <rect
-            x={x}
-            y={y}
-            width={w}
-            height={h}
-            rx={6}
-            fill={ann.color}
-            fillOpacity={ann.fill_opacity}
-            stroke={ann.color}
-            strokeWidth={2.4}
-          />
-          {ann.label && (
-            <text
-              x={x + 6}
-              y={Math.max(16, y - 6)}
-              fill={ann.color}
-              fontSize={12}
-              fontWeight={700}
-              style={{ paintOrder: 'stroke', stroke: '#111113', strokeWidth: '4px' }}
-            >
-              {ann.label}
-            </text>
-          )}
+          {/* Dual-keyline bounding frame */}
+          <rect x={x} y={y} width={w} height={h} fill={PRIMARY_ORANGE} fillOpacity={0.07} stroke={HALO_INK} strokeWidth={4} />
+          <rect x={x} y={y} width={w} height={h} fill="none" stroke={SECONDARY_INK} strokeWidth={1.25} strokeDasharray="6 4" />
+          <CornerBrackets x={x} y={y} w={w} h={h} stroke={PRIMARY_ORANGE} />
+          {ann.label && <DraftingTag x={x + w / 2} y={y - 28} label={ann.label} />}
         </g>
       );
     }
@@ -90,44 +124,23 @@ function renderAnnotation(ann: OverlayAnnotation) {
       const x2 = toSvg(ann.to.x);
       const y2 = toSvg(ann.to.y);
       const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2 - 28;
-      const markerId = `arrow-${ann.id}`;
+      const my = (y1 + y2) / 2 - 22;
+      const markerHalo = `arrow-halo-${ann.id}`;
+      const markerTip = `arrow-tip-${ann.id}`;
+      const pathD = `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
       return (
         <g key={ann.id}>
           <defs>
-            <marker
-              id={markerId}
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 0 L 10 5 L 0 10 z" fill={ann.color} />
+            <marker id={markerHalo} viewBox="0 0 12 12" refX="8.5" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 12 6 L 0 12 z" fill={HALO_INK} />
+            </marker>
+            <marker id={markerTip} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill={PRIMARY_ORANGE} />
             </marker>
           </defs>
-          <path
-            d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`}
-            fill="none"
-            stroke={ann.color}
-            strokeWidth={3}
-            strokeLinecap="round"
-            markerEnd={`url(#${markerId})`}
-          />
-          {ann.label && (
-            <text
-              x={mx}
-              y={Math.max(18, my - 6)}
-              textAnchor="middle"
-              fill="#f8fafc"
-              fontSize={12}
-              fontWeight={600}
-              style={{ paintOrder: 'stroke', stroke: '#111113', strokeWidth: '4px' }}
-            >
-              {ann.label}
-            </text>
-          )}
+          <path d={pathD} fill="none" stroke={HALO_INK} strokeWidth={5} strokeLinecap="square" markerEnd={`url(#${markerHalo})`} />
+          <path d={pathD} fill="none" stroke={PRIMARY_ORANGE} strokeWidth={2.2} strokeLinecap="square" markerEnd={`url(#${markerTip})`} />
+          {ann.label && <DraftingTag x={mx} y={my - 26} label={ann.label} />}
         </g>
       );
     }
@@ -137,19 +150,17 @@ function renderAnnotation(ann: OverlayAnnotation) {
       const y = toSvg(ann.point.y);
       return (
         <g key="laser-cursor">
-          <circle cx={x} cy={y} r={14} fill="rgba(56,189,248,0.22)" stroke="#38bdf8" strokeWidth={1.8} />
-          <circle cx={x} cy={y} r={4} fill="#38bdf8" />
+          <CornerBrackets x={x - 14} y={y - 14} w={28} h={28} stroke={PRIMARY_ORANGE} showCenter />
         </g>
       );
     }
     case 'callout':
-      // Callouts are rendered as crisp HTML cards for sharp typography.
       return null;
   }
 }
 
 export function OverlayHudApp() {
-  const { annotations, approvalBanner, initListeners } = usePilotZeroStore();
+  const { annotations, approvalBanner, initListeners, approve, reject } = usePilotZeroStore();
 
   useEffect(() => {
     let cleanup = () => {};
@@ -165,7 +176,7 @@ export function OverlayHudApp() {
 
   return (
     <div className="pointer-events-none relative h-screen w-screen overflow-hidden bg-transparent select-none">
-      {/* Vector Guide & Laser Layer */}
+      {/* Vector Technical Drafting Layer */}
       <svg
         viewBox="0 0 1000 1000"
         preserveAspectRatio="none"
@@ -173,62 +184,91 @@ export function OverlayHudApp() {
       >
         {annotations.map(renderAnnotation)}
 
-        {/* Amber highlight box around Tier-2 Safety Gate target */}
+        {/* Dual-keyline target bracket around Tier-2 Safety Gate target */}
         {approvalBanner?.target_rect && (
           <g>
             <rect
               x={toSvg(approvalBanner.target_rect.x)}
               y={toSvg(approvalBanner.target_rect.y)}
-              width={Math.max(8, approvalBanner.target_rect.width)}
-              height={Math.max(8, approvalBanner.target_rect.height)}
-              rx={6}
-              fill="rgba(251,191,36,0.16)"
-              stroke="#fbbf24"
-              strokeWidth={3.2}
-              strokeDasharray="8 4"
+              width={Math.max(12, approvalBanner.target_rect.width)}
+              height={Math.max(12, approvalBanner.target_rect.height)}
+              fill={PRIMARY_ORANGE}
+              fillOpacity={0.1}
+              stroke={HALO_INK}
+              strokeWidth={4}
+            />
+            <CornerBrackets
+              x={toSvg(approvalBanner.target_rect.x)}
+              y={toSvg(approvalBanner.target_rect.y)}
+              w={Math.max(12, approvalBanner.target_rect.width)}
+              h={Math.max(12, approvalBanner.target_rect.height)}
+              stroke={PRIMARY_ORANGE}
+              pulse
             />
           </g>
         )}
       </svg>
 
-      {/* Crisp HTML Callout Cards */}
+      {/* Solid Matte Callout Tags */}
       {callouts.map((c) => (
         <div
           key={c.id}
-          className="glass-card absolute max-w-[260px] rounded-xl border border-cyan-400/35 px-3 py-2 text-zinc-100"
+          className="pz-hud-card pz-animate-enter absolute max-w-[264px] border-l-[3px] border-l-[#FF4F00] px-3 py-2 text-[#F4F4F0]"
           style={{
-            left: `${Math.min(82, Math.max(2, c.anchor.x / 10))}%`,
+            left: `${Math.min(80, Math.max(2, c.anchor.x / 10))}%`,
             top: `${Math.min(84, Math.max(6, c.anchor.y / 10))}%`,
           }}
         >
-          <div className="text-[12px] font-semibold text-cyan-300">{c.title}</div>
-          <div className="mt-0.5 text-[11px] leading-snug text-zinc-300">{c.body}</div>
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-[#F4F4F0] uppercase">
+            <span className="h-[6px] w-[6px] shrink-0 bg-[#FF4F00]" />
+            <span>{c.title}</span>
+          </div>
+          <div className="mt-1 text-[12px] leading-snug text-[#A1A1AA]">{c.body}</div>
         </div>
       ))}
 
-      {/* Tier-2 Safety Gate Confirmation Banner */}
+      {/* Tier-2 Safety Confirmation Banner */}
       {approvalBanner && (
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2">
-          <div className="glass-card flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-zinc-950/92 px-5 py-3.5 shadow-[0_0_40px_rgba(251,191,36,0.22)]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
-              <ShieldAlert className="h-5 w-5" />
-            </div>
-            <div className="max-w-[420px]">
-              <div className="flex items-center gap-2 text-[12px] font-semibold tracking-wide text-amber-300 uppercase">
-                <span>Tier-2 Safety Gate</span>
-                <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px]">
-                  {approvalBanner.category.replaceAll('_', ' ')}
-                </span>
+        <div className="pointer-events-auto absolute bottom-10 left-1/2 -translate-x-1/2">
+          <div className="pz-hud-card pz-animate-enter flex min-w-[460px] max-w-[600px] flex-col gap-3 border-l-[3px] border-l-[#FF4F00] px-5 py-4 text-[#F4F4F0]">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-[#F4F4F0] uppercase">
+                <span className="h-[6px] w-[6px] shrink-0 bg-[#FF4F00]" />
+                <span>SAFETY GATE · CONFIRMATION REQUIRED</span>
               </div>
-              <div className="mt-0.5 text-[13px] text-zinc-100">{approvalBanner.reason}</div>
+              <span className="rounded-[4px] border border-[#27272A] bg-[#18181B] px-1.5 py-[2px] font-mono text-[10px] text-[#8E8E93] uppercase">
+                {approvalBanner.category.replaceAll('_', ' ')}
+              </span>
             </div>
-            <div className="flex items-center gap-2 pl-2 text-[11px] font-medium">
-              <kbd className="rounded-lg border border-amber-300/40 bg-amber-400/20 px-2 py-1 text-amber-100">
-                Enter Approve
-              </kbd>
-              <kbd className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-zinc-200">
-                Esc Cancel
-              </kbd>
+
+            <div className="text-[13px] leading-snug text-[#F4F4F0]">
+              {approvalBanner.reason}
+              {approvalBanner.action_summary && (
+                <span className="mt-1 block font-mono text-[11px] text-[#8E8E93]">
+                  {approvalBanner.action_summary}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[#27272A] pt-3">
+              <button
+                type="button"
+                onClick={() => void reject(approvalBanner.approval_id)}
+                className="pz-btn flex items-center gap-1.5 rounded-[4px] border border-[#2E2E32] bg-[#1C1C1F] px-3 py-1.5 text-[12px] font-medium text-[#F4F4F0] hover:bg-[#27272A]"
+              >
+                <IconClose size={13} />
+                <span>Cancel</span>
+                <Kbd variant="dark">Esc</Kbd>
+              </button>
+              <button
+                type="button"
+                onClick={() => void approve(approvalBanner.approval_id)}
+                className="pz-btn flex items-center gap-1.5 rounded-[4px] bg-[#FF4F00] px-3 py-1.5 text-[12px] font-semibold text-[#111113] hover:opacity-90"
+              >
+                <IconCheck size={13} />
+                <span>Approve</span>
+                <Kbd variant="accent">Enter</Kbd>
+              </button>
             </div>
           </div>
         </div>

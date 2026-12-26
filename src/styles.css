@@ -2,7 +2,43 @@
 
 :root {
   color-scheme: dark;
-  font-family: "Inter", "Segoe UI Variable", "SF Pro Text", system-ui, -apple-system, sans-serif;
+  --font-sans: "Geist Sans", "SF Pro Display", "Helvetica Neue", "Segoe UI Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "SF Mono", "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Matte Carbon (Command Bar & HUD Tags) */
+  --pz-carbon: #111113;
+  --pz-carbon-panel: #18181b;
+  --pz-carbon-key: #1c1c1f;
+  --pz-carbon-border: #27272a;
+  --pz-carbon-key-border: #2e2e32;
+  --pz-carbon-ink: #f4f4f0;
+  --pz-carbon-muted: #8e8e93;
+
+  /* Warm Paper (Settings Console) */
+  --pz-paper: #f3f2ee;
+  --pz-paper-card: #ffffff;
+  --pz-paper-subtle: #f9f9f8;
+  --pz-paper-border: #dfddd5;
+  --pz-paper-ink: #111113;
+  --pz-paper-secondary: #52525a;
+  --pz-paper-muted: #787774;
+
+  /* Signature Accent */
+  --pz-orange: #ff4f00;
+
+  /* Muted Status Pastels (Settings only) */
+  --pz-ok-bg: #edf3ec;
+  --pz-ok-fg: #346538;
+  --pz-warn-bg: #fbf3db;
+  --pz-warn-fg: #956400;
+  --pz-err-bg: #fdebec;
+  --pz-err-fg: #9f2f2d;
+  --pz-info-bg: #e1f3fe;
+  --pz-info-fg: #1f6c9f;
+
+  --pz-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: var(--font-sans);
 }
 
 * {
@@ -18,48 +54,87 @@ body,
   height: 100%;
   overflow: hidden;
   background: transparent;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 body.settings-body {
+  color-scheme: light;
   overflow: auto;
-  background: #111113;
-  color: #f4f4f0;
+  background: var(--pz-paper);
+  color: var(--pz-paper-ink);
 }
 
-@keyframes pulse-ring {
-  0% {
-    transform: scale(0.92);
-    opacity: 0.95;
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Crisp hardware command bar surface — zero blur, zero glow */
+.pz-command-bar {
+  background: var(--pz-carbon);
+  border: 1px solid var(--pz-carbon-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+/* Solid matte HUD annotation card */
+.pz-hud-card {
+  background: var(--pz-carbon);
+  border: 1px solid var(--pz-carbon-border);
+  border-radius: 6px;
+}
+
+/* Tactile press feedback */
+.pz-btn {
+  transition: transform 150ms var(--pz-ease), opacity 150ms var(--pz-ease), background-color 150ms var(--pz-ease), border-color 150ms var(--pz-ease), color 150ms var(--pz-ease);
+}
+
+.pz-btn:active {
+  transform: scale(0.98);
+}
+
+/* HUD mount animation (transform + opacity only) */
+@keyframes pz-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pz-animate-enter {
+  animation: pz-enter 190ms var(--pz-ease) both;
+}
+
+@keyframes pz-bracket-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
   50% {
-    transform: scale(1.06);
-    opacity: 0.5;
-  }
-  100% {
-    transform: scale(0.92);
-    opacity: 0.95;
+    opacity: 0.72;
+    transform: scale(1.03);
   }
 }
 
-.animate-pulse-ring {
+.pz-bracket-pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: pulse-ring 1.6s ease-in-out infinite;
+  animation: pz-bracket-pulse 1.5s var(--pz-ease) infinite;
 }
 
-.glass-pill {
-  background: rgba(17, 17, 19, 0.94);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid #27272a;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(244, 244, 240, 0.06);
-}
-
-.glass-card {
-  background: rgba(17, 17, 19, 0.96);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid #27272a;
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.7);
+@media (prefers-reduced-motion: reduce) {
+  .pz-btn,
+  .pz-animate-enter,
+  .pz-bracket-pulse {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pz-btn:active {
+    transform: none !important;
+  }
 }

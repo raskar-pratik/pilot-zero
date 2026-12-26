@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
-  Activity,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Cpu,
-  Download,
-  ExternalLink,
-  KeyRound,
-  Keyboard,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+  IconCheck,
+  IconChevron,
+  IconDownload,
+  IconExternal,
+  IconPlayPreview,
+  IconRefresh,
+  IconShield,
+  IconTrash,
+} from '@/components/Icons';
+import { Kbd } from '@/components/Kbd';
 import { PilotZeroMark } from '@/components/PilotZeroMark';
+import { Switch } from '@/components/Switch';
 import { ipc, isTauriRuntime } from '@/lib/ipc';
 import {
   DEFAULT_SETTINGS,
@@ -41,6 +39,11 @@ const LOCAL_MODEL_PRESETS = [
 
 const ONE_CLICK_OLLAMA_MODELS = ['qwen3-vl:8b', 'gemma4:e2b'];
 const HOTKEY_OPTIONS = ['Ctrl+Shift+Space', 'Alt+Space', 'Ctrl+Space'];
+const THINKING_LEVELS: Array<['minimal' | 'low' | 'medium', string]> = [
+  ['minimal', 'Minimal'],
+  ['low', 'Low'],
+  ['medium', 'Medium'],
+];
 
 export function SettingsApp() {
   const [settings, setSettings] = useState<AgentSettings>(DEFAULT_SETTINGS);
@@ -56,7 +59,7 @@ export function SettingsApp() {
   const [discovered, setDiscovered] = useState<DiscoveredLocalModel[]>([]);
   const [pullProgress, setPullProgress] = useState<OllamaPullProgress | null>(null);
   const [pullError, setPullError] = useState<string | null>(null);
-  const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -94,7 +97,7 @@ export function SettingsApp() {
   const saveSettings = async () => {
     if (!isTauriRuntime()) return;
     await ipc.updateSettings(settings);
-    flash('Settings saved & applied live');
+    flash('Settings saved');
   };
 
   const handleSaveGeminiKey = async () => {
@@ -102,14 +105,14 @@ export function SettingsApp() {
     const status = await ipc.saveSecret('gemini_api_key', geminiKeyInput.trim());
     setSecrets(status);
     setGeminiKeyInput('');
-    flash('Gemini key stored securely in OS Keyring');
+    flash('Gemini key saved to OS Keyring');
   };
 
   const handleDeleteGeminiKey = async () => {
     if (!isTauriRuntime()) return;
     const status = await ipc.deleteSecret('gemini_api_key');
     setSecrets(status);
-    flash('Gemini key removed from OS Keyring');
+    flash('Gemini key deleted from OS Keyring');
   };
 
   const handleSaveLocalKey = async () => {
@@ -117,12 +120,12 @@ export function SettingsApp() {
     const status = await ipc.saveSecret('local_api_key', localKeyInput.trim());
     setSecrets(status);
     setLocalKeyInput('');
-    flash('Local API token stored in OS Keyring');
+    flash('Local bearer token saved to OS Keyring');
   };
 
   const handleHealthCheck = async () => {
     if (!isTauriRuntime()) return;
-    setHealthMsg('Checking…');
+    setHealthMsg('Checking endpoint...');
     try {
       const res = await ipc.checkProviderHealth();
       setHealthMsg(res);
@@ -136,7 +139,7 @@ export function SettingsApp() {
     setPullError(null);
     setPullProgress({
       model: tag,
-      status: 'starting pull…',
+      status: 'starting',
       completed: 0,
       total: 0,
       percent: 0,
@@ -144,7 +147,7 @@ export function SettingsApp() {
     });
     try {
       await ipc.pullOllamaModel(tag);
-      flash(`Pulled ${tag} via Ollama`);
+      flash(`Pulled ${tag}`);
     } catch (e) {
       setPullError(e instanceof Error ? e.message : String(e));
     }
@@ -154,7 +157,7 @@ export function SettingsApp() {
     setSettings((s) => ({ ...s, global_hotkey: next }));
     if (isTauriRuntime()) {
       await ipc.setGlobalHotkey(next).catch(() => {});
-      flash(`Hotkey updated to ${next}`);
+      flash(`Hotkey set to ${next}`);
     }
   };
 
@@ -169,11 +172,7 @@ export function SettingsApp() {
     setSettings((s) => ({ ...s, recording_mode: enabled }));
     if (isTauriRuntime()) {
       await ipc.setRecordingMode(enabled).catch(() => {});
-      flash(
-        enabled
-          ? 'Recording Mode ON — HUD visible in OBS / Snipping Tool'
-          : 'Recording Mode OFF — HUD hidden from screen capture'
-      );
+      flash(enabled ? 'Recording Mode enabled' : 'Recording Mode disabled');
     }
   };
 
@@ -181,552 +180,667 @@ export function SettingsApp() {
     if (!isTauriRuntime()) return;
     try {
       await ipc.runUiPreview();
-      flash('Running 12s UI Preview (Esc × 2 cancels)');
+      flash('Running 12s UI Preview');
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e));
     }
   };
 
-  const showOnboarding = !secrets.has_gemini_key && !discovered.some((m) => m.is_vision_capable);
+  const isConnected = secrets.has_gemini_key || discovered.some((m) => m.is_vision_capable);
+  const a11yTotal =
+    snapshot.telemetry.a11y_fast_path_hits + snapshot.telemetry.vision_fallbacks;
+  const a11yPct =
+    a11yTotal > 0
+      ? `${Math.round((snapshot.telemetry.a11y_fast_path_hits / a11yTotal) * 100)}%`
+      : '0%';
 
   return (
-    <div className="mx-auto max-w-[700px] px-6 py-7 text-[#F4F4F0]">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-[760px] px-6 py-6 text-[#111113]">
+      {/* Top Header Bar */}
+      <header className="flex items-center justify-between gap-4 border-b border-[#DFDDD5] pb-4">
         <div className="flex items-center gap-3">
-          <PilotZeroMark size={36} className="shrink-0 rounded-lg border border-[#27272A]" />
+          <PilotZeroMark size={32} className="shrink-0" />
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#F4F4F0]">Pilot Zero Settings</h1>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              v1.0.0 · Zero-cost hybrid desktop agent · Ephemeral RAM capture · OS Keyring secrets
+            <div className="flex items-center gap-2">
+              <h1 className="text-[20px] font-bold leading-[1.1] tracking-[-0.03em] text-[#111113]">
+                Pilot Zero
+              </h1>
+              <span className="rounded-[4px] border border-[#DFDDD5] bg-[#FFFFFF] px-1.5 py-[1px] font-mono text-[10px] font-medium text-[#52525A]">
+                v1.0.1
+              </span>
+            </div>
+            <p className="mt-0.5 text-[12px] text-[#787774]">
+              Local control console · RAM-only capture · OS Keyring secrets
             </p>
           </div>
         </div>
-        {notice && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {notice}
-          </div>
-        )}
-      </div>
 
-      {/* Zero-Friction First-Run Quick Setup Card */}
-      {showOnboarding && (
-        <section className="mt-5 rounded-2xl border border-cyan-400/35 bg-cyan-950/25 p-4">
-          <div className="text-sm font-semibold text-cyan-200">Quick Setup (Choose One Path)</div>
-          <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-3">
-              <div className="font-semibold text-zinc-100">Path A · Instant Free Cloud</div>
-              <p className="mt-1 text-[11px] text-zinc-400">
-                Paste a free Google AI Studio key to start in seconds.
+        <div className="flex items-center gap-2">
+          {notice && (
+            <span className="flex items-center gap-1 rounded-[4px] bg-[#E1F3FE] px-2 py-1 font-mono text-[10px] font-medium text-[#1F6C9F]">
+              <IconCheck size={12} />
+              {notice}
+            </span>
+          )}
+          <span
+            className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+              isConnected
+                ? 'bg-[#EDF3EC] text-[#346538]'
+                : 'bg-[#FBF3DB] text-[#956400]'
+            }`}
+          >
+            {isConnected ? 'Ready' : 'Setup Required'}
+          </span>
+        </div>
+      </header>
+
+      {/* Flat Bento Grid */}
+      <div className="mt-4 flex flex-col gap-4">
+        {/* Card 1: Intelligence Engine (2-Column Split) */}
+        <section className="rounded-[8px] border border-[#DFDDD5] bg-[#FFFFFF] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFDDD5] pb-3">
+            <div>
+              <h2 className="text-[14px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#111113]">
+                Intelligence Engine
+              </h2>
+              <p className="mt-1 text-[11px] text-[#787774]">
+                Select active provider or configure both cloud and offline paths.
               </p>
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:underline"
-              >
-                Get free Gemini key <ExternalLink className="h-3 w-3" />
-              </a>
-              <div className="mt-2 flex gap-1.5">
+            </div>
+            <div className="flex items-center rounded-[4px] border border-[#DFDDD5] bg-[#F3F2EE] p-[2px]">
+              {(
+                [
+                  ['gemini_helium', 'Helium'],
+                  ['gemini_live', 'Live'],
+                  ['local_open_ai', 'Local'],
+                ] as Array<[ProviderKind, string]>
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSettings((s) => ({ ...s, active_provider: id }))}
+                  className={`pz-btn rounded-[2px] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+                    settings.active_provider === id
+                      ? 'bg-[#111113] text-[#F4F4F0]'
+                      : 'text-[#52525A] hover:text-[#111113]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {/* Left column: Google AI Studio (Free Tier) */}
+            <div className="flex flex-col gap-3 md:border-r md:border-[#DFDDD5] md:pr-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold text-[#111113]">
+                  Google AI Studio (Free Tier)
+                </span>
+                <a
+                  href="https://aistudio.google.com/apikey"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[10px] text-[#52525A] underline hover:text-[#111113]"
+                >
+                  Get key <IconExternal size={11} />
+                </a>
+              </div>
+
+              <div className="flex items-center gap-1.5">
                 <input
                   type="password"
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  placeholder="AIza…"
-                  className="min-w-0 flex-1 rounded-lg border border-white/10 bg-zinc-900 px-2 py-1.5 text-[11px] outline-none"
+                  placeholder={
+                    secrets.has_gemini_key ? 'Stored in OS Keyring' : 'Paste AI Studio API key'
+                  }
+                  className="min-w-0 flex-1 rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1.5 font-mono text-[11px] text-[#111113] placeholder-[#787774] outline-none focus:border-[#FF4F00]"
                 />
+                {secrets.has_gemini_key && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteGeminiKey()}
+                    className="pz-btn flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[4px] border border-[#DFDDD5] bg-[#FDEBEC] text-[#9F2F2D] hover:opacity-85"
+                    title="Delete key from OS Keyring"
+                  >
+                    <IconTrash size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleSaveGeminiKey()}
-                  className="rounded-lg bg-cyan-500 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-950"
+                  className="pz-btn rounded-[4px] bg-[#111113] px-3 py-1.5 text-[11px] font-semibold text-[#F4F4F0] hover:opacity-90"
                 >
-                  Save
+                  Save to Keyring
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleHealthCheck()}
+                  className="pz-btn rounded-[4px] border border-[#DFDDD5] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-medium text-[#111113] hover:bg-[#F3F2EE]"
+                >
+                  Test Connection
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleHealthCheck()}
-                className="mt-2 w-full rounded-lg border border-white/10 bg-white/5 py-1 text-[11px] hover:bg-white/10"
-              >
-                Test Connection
-              </button>
+              {healthMsg && (
+                <div className="truncate rounded-[4px] bg-[#F3F2EE] px-2 py-1 font-mono text-[10px] text-[#52525A]">
+                  {healthMsg}
+                </div>
+              )}
+
+              <div className="pt-1">
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                  Thinking Level
+                </span>
+                <div className="mt-1.5 grid grid-cols-3 rounded-[4px] border border-[#DFDDD5] bg-[#F3F2EE] p-[2px]">
+                  {THINKING_LEVELS.map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        setSettings((s) => ({ ...s, gemini_thinking_level: val }))
+                      }
+                      className={`pz-btn rounded-[2px] py-1 font-mono text-[10px] font-medium ${
+                        settings.gemini_thinking_level === val
+                          ? 'bg-[#FFFFFF] text-[#111113] border border-[#DFDDD5]'
+                          : 'text-[#52525A] hover:text-[#111113]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                    Helium ID
+                  </span>
+                  <input
+                    value={settings.gemini_helium_model}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, gemini_helium_model: e.target.value }))
+                    }
+                    className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2 py-1 font-mono text-[10px] text-[#111113] outline-none focus:border-[#FF4F00]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                    Live ID
+                  </span>
+                  <input
+                    value={settings.gemini_live_model}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, gemini_live_model: e.target.value }))
+                    }
+                    className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2 py-1 font-mono text-[10px] text-[#111113] outline-none focus:border-[#FF4F00]"
+                  />
+                </label>
+              </div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-3">
-              <div className="font-semibold text-zinc-100">Path B · 100% Free Offline</div>
-              <p className="mt-1 text-[11px] text-zinc-400">
-                Pull a recommended local vision model into Ollama with one click.
-              </p>
+
+            {/* Right column: 100% Offline Local Engine */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold text-[#111113]">
+                  100% Offline Local Engine
+                </span>
+                <span className="rounded-[4px] bg-[#E1F3FE] px-1.5 py-[2px] font-mono text-[10px] font-medium text-[#1F6C9F]">
+                  Ollama / llama.cpp
+                </span>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                  Endpoint URL
+                </span>
+                <input
+                  value={settings.local_endpoint_url}
+                  onChange={(e) =>
+                    setSettings((s) => ({ ...s, local_endpoint_url: e.target.value }))
+                  }
+                  className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1.5 font-mono text-[11px] text-[#111113] outline-none focus:border-[#FF4F00]"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                  Active Model
+                </span>
+                <input
+                  list="local-model-presets"
+                  value={settings.local_model}
+                  onChange={(e) => setSettings((s) => ({ ...s, local_model: e.target.value }))}
+                  className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1.5 font-mono text-[11px] text-[#111113] outline-none focus:border-[#FF4F00]"
+                />
+                <datalist id="local-model-presets">
+                  {LOCAL_MODEL_PRESETS.map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                  {discovered.map((m) => (
+                    <option key={`${m.backend}-${m.model_id}`} value={m.model_id} />
+                  ))}
+                </datalist>
+              </label>
+
+              {/* One-click Ollama pulls */}
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                  One-Click Ollama Pull
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ONE_CLICK_OLLAMA_MODELS.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => void handlePullOllama(tag)}
+                      className="pz-btn inline-flex items-center gap-1 rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1 font-mono text-[10px] font-medium text-[#111113] hover:bg-[#F3F2EE]"
+                    >
+                      <IconDownload size={12} />
+                      Pull {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {pullProgress && (
+                <div className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] p-2">
+                  <div className="flex justify-between font-mono text-[10px] text-[#52525A]">
+                    <span className="truncate">
+                      {pullProgress.model}: {pullProgress.status}
+                    </span>
+                    <span className="shrink-0">{pullProgress.percent.toFixed(0)}%</span>
+                  </div>
+                  <div className="mt-1.5 h-[2px] w-full bg-[#DFDDD5]">
+                    <div
+                      className="h-full bg-[#FF4F00] transition-all duration-150"
+                      style={{ width: `${pullProgress.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {pullError && (
+                <div className="rounded-[4px] bg-[#FDEBEC] px-2 py-1 font-mono text-[10px] text-[#9F2F2D]">
+                  {pullError}
+                </div>
+              )}
+
+              {/* Discovered ranked models */}
+              {discovered.length > 0 && (
+                <div className="flex flex-col gap-1 border-t border-[#DFDDD5] pt-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                    Detected Models (Ranked)
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    {discovered.slice(0, 4).map((m) => {
+                      const active =
+                        settings.active_provider === 'local_open_ai' &&
+                        settings.local_model === m.model_id;
+                      return (
+                        <div
+                          key={`${m.backend}-${m.model_id}`}
+                          className="flex items-center justify-between gap-2 rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2 py-1"
+                        >
+                          <div className="min-w-0 truncate font-mono text-[10px] text-[#111113]">
+                            {m.model_id}{' '}
+                            <span className="text-[#787774]">
+                              ({m.backend}
+                              {m.is_vision_capable ? ' · vision' : ''})
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSettings((s) => ({
+                                ...s,
+                                active_provider: 'local_open_ai',
+                                local_endpoint_url: m.endpoint_url,
+                                local_model: m.model_id,
+                              }))
+                            }
+                            className={`pz-btn shrink-0 rounded-[4px] px-2 py-0.5 font-mono text-[10px] font-medium ${
+                              active
+                                ? 'bg-[#111113] text-[#F4F4F0]'
+                                : 'border border-[#DFDDD5] bg-[#FFFFFF] text-[#111113] hover:bg-[#F3F2EE]'
+                            }`}
+                          >
+                            {active ? 'Active' : 'Select'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Card 2: Desktop Controls & Demo Mode */}
+        <section className="rounded-[8px] border border-[#DFDDD5] bg-[#FFFFFF] p-5">
+          <div className="border-b border-[#DFDDD5] pb-3">
+            <h2 className="text-[14px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#111113]">
+              Desktop Controls &amp; Demo Mode
+            </h2>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* Global hotkey */}
+            <div>
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                Global Hotkey
+              </span>
               <div className="mt-2 flex flex-col gap-1.5">
-                {ONE_CLICK_OLLAMA_MODELS.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => void handlePullOllama(tag)}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/30"
-                  >
-                    <Download className="h-3 w-3" />
-                    Install {tag}
-                  </button>
-                ))}
+                {HOTKEY_OPTIONS.map((hk) => {
+                  const selected = settings.global_hotkey === hk;
+                  return (
+                    <button
+                      key={hk}
+                      type="button"
+                      onClick={() => void handleHotkeyChange(hk)}
+                      className={`pz-btn flex items-center justify-between rounded-[4px] border px-3 py-2 text-left ${
+                        selected
+                          ? 'border-[#111113] bg-[#F3F2EE]'
+                          : 'border-[#DFDDD5] bg-[#FFFFFF] hover:bg-[#F9F9F8]'
+                      }`}
+                    >
+                      <Kbd variant="light">{hk}</Kbd>
+                      {selected && (
+                        <span className="h-[6px] w-[6px] bg-[#FF4F00]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Mechanical switches + Preview */}
+            <div className="flex flex-col justify-between gap-3 md:border-l md:border-[#DFDDD5] md:pl-5">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[12px] font-medium text-[#111113]">
+                      Launch on Windows Startup
+                    </div>
+                    <div className="text-[11px] text-[#787774]">
+                      Starts resident in the system tray.
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.autostart_enabled}
+                    onChange={(v) => void handleAutostartToggle(v)}
+                    ariaLabel="Launch on Windows Startup"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 border-t border-[#DFDDD5] pt-3">
+                  <div>
+                    <div className="text-[12px] font-medium text-[#111113]">
+                      Recording Mode (Show HUD in Screen Capture)
+                    </div>
+                    <div className="font-mono text-[10px] text-[#787774]">
+                      Sets WDA_NONE for OBS / Snipping Tool
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.recording_mode}
+                    onChange={(v) => void handleRecordingModeToggle(v)}
+                    ariaLabel="Recording Mode"
+                    accent="orange"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-[#DFDDD5] pt-3">
+                <button
+                  type="button"
+                  onClick={() => void handleRunUiPreview()}
+                  className="pz-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[#111113] px-3 py-1.5 text-[12px] font-semibold text-[#F4F4F0] hover:opacity-90"
+                >
+                  <IconPlayPreview size={14} />
+                  <span>Run 12s UI Preview</span>
+                </button>
+                <span className="flex items-center gap-1 font-mono text-[10px] text-[#787774]">
+                  Cancel <Kbd variant="light">Esc×2</Kbd>
+                </span>
               </div>
             </div>
           </div>
         </section>
-      )}
 
-      {/* Intelligence Provider */}
-      <section className="mt-5 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-          <Sparkles className="h-4 w-4 text-cyan-400" />
-          Intelligence Provider
-        </div>
-
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {(
-            [
-              ['gemini_helium', 'Gemini Helium', 'Fast planning · Free tier'],
-              ['gemini_live', 'Gemini Live', 'Full-duplex voice & video'],
-              ['local_open_ai', 'Local OpenAI', '$0 offline VLM server'],
-            ] as Array<[ProviderKind, string, string]>
-          ).map(([id, title, sub]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSettings((s) => ({ ...s, active_provider: id }))}
-              className={`rounded-xl border p-3 text-left transition ${
-                settings.active_provider === id
-                  ? 'border-cyan-400/60 bg-cyan-500/12'
-                  : 'border-white/8 bg-white/[0.02] hover:bg-white/[0.05]'
-              }`}
-            >
-              <div className="text-xs font-semibold">{title}</div>
-              <div className="mt-0.5 text-[11px] text-zinc-400">{sub}</div>
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-400">Gemini Helium Model</span>
-            <input
-              value={settings.gemini_helium_model}
-              onChange={(e) => setSettings((s) => ({ ...s, gemini_helium_model: e.target.value }))}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 text-zinc-100 outline-none focus:border-cyan-400/60"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-400">Gemini Live Model</span>
-            <input
-              value={settings.gemini_live_model}
-              onChange={(e) => setSettings((s) => ({ ...s, gemini_live_model: e.target.value }))}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 text-zinc-100 outline-none focus:border-cyan-400/60"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-400">Gemini Thinking Level</span>
-            <select
-              value={settings.gemini_thinking_level}
-              onChange={(e) =>
-                setSettings((s) => ({
-                  ...s,
-                  gemini_thinking_level: e.target.value as 'minimal' | 'low' | 'medium',
-                }))
-              }
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 text-zinc-100 outline-none focus:border-cyan-400/60"
-            >
-              <option value="minimal">Minimal (lowest latency)</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-400">Local OpenAI Endpoint</span>
-            <input
-              value={settings.local_endpoint_url}
-              onChange={(e) => setSettings((s) => ({ ...s, local_endpoint_url: e.target.value }))}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 text-zinc-100 outline-none focus:border-cyan-400/60"
-            />
-          </label>
-          <label className="col-span-2 flex flex-col gap-1">
-            <span className="text-zinc-400">Local VLM Model (2026 ranked presets)</span>
-            <input
-              list="local-model-presets"
-              value={settings.local_model}
-              onChange={(e) => setSettings((s) => ({ ...s, local_model: e.target.value }))}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 text-zinc-100 outline-none focus:border-cyan-400/60"
-            />
-            <datalist id="local-model-presets">
-              {LOCAL_MODEL_PRESETS.map((m) => (
-                <option key={m} value={m} />
-              ))}
-              {discovered.map((m) => (
-                <option key={`${m.backend}-${m.model_id}`} value={m.model_id} />
-              ))}
-            </datalist>
-          </label>
-        </div>
-
-        {/* One-Click Ollama Pull */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-[11px] text-zinc-400">One-click Ollama pull:</span>
-          {ONE_CLICK_OLLAMA_MODELS.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => void handlePullOllama(tag)}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/12 px-2.5 py-1 text-[11px] text-emerald-200 hover:bg-emerald-500/25"
-            >
-              <Download className="h-3 w-3" />
-              {tag}
-            </button>
-          ))}
-        </div>
-
-        {pullProgress && (
-          <div className="mt-2 rounded-lg border border-white/10 bg-zinc-950/70 p-2 text-[11px]">
-            <div className="flex justify-between text-zinc-300">
-              <span>
-                {pullProgress.model}: {pullProgress.status}
-              </span>
-              <span>{pullProgress.percent.toFixed(0)}%</span>
+        {/* Card 3: Live Engine Telemetry & Safety Strip */}
+        <section className="rounded-[8px] border border-[#DFDDD5] bg-[#FFFFFF]">
+          <div className="grid grid-cols-2 divide-y divide-[#DFDDD5] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="p-4">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                Capture ms
+              </div>
+              <div className="mt-1 font-mono text-[18px] font-semibold tracking-[-0.02em] text-[#111113]">
+                {snapshot.telemetry.capture_ms}
+                <span className="ml-0.5 text-[11px] font-normal text-[#787774]">ms</span>
+              </div>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-emerald-400 transition-all"
-                style={{ width: `${pullProgress.percent}%` }}
-              />
+            <div className="p-4">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                A11y Fast-Path
+              </div>
+              <div className="mt-1 font-mono text-[18px] font-semibold tracking-[-0.02em] text-[#111113]">
+                {a11yPct}
+                <span className="ml-1.5 text-[10px] font-normal text-[#787774]">
+                  {snapshot.telemetry.a11y_fast_path_hits} hits
+                </span>
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                Model TTFT
+              </div>
+              <div className="mt-1 font-mono text-[18px] font-semibold tracking-[-0.02em] text-[#111113]">
+                {snapshot.telemetry.model_ttft_ms}
+                <span className="ml-0.5 text-[11px] font-normal text-[#787774]">ms</span>
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                <IconShield size={12} />
+                <span>Kill-Switch</span>
+              </div>
+              <div className="mt-1 flex items-center gap-1.5">
+                <span className="h-[6px] w-[6px] bg-[#FF4F00]" />
+                <span className="font-mono text-[12px] font-semibold text-[#111113]">ARMED</span>
+                <Kbd variant="light">Esc×2</Kbd>
+              </div>
             </div>
           </div>
-        )}
-        {pullError && <div className="mt-2 text-[11px] text-rose-300">{pullError}</div>}
+        </section>
 
-        {discovered.length > 0 && (
-          <div className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-500/8 p-2.5">
-            <div className="text-[11px] font-medium text-emerald-300">
-              Auto-discovered local models (ranked by GUI capability)
-            </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {discovered.map((m) => (
-                <button
-                  key={`${m.backend}-${m.model_id}`}
-                  type="button"
-                  onClick={() =>
-                    setSettings((s) => ({
-                      ...s,
-                      active_provider: 'local_open_ai',
-                      local_endpoint_url: m.endpoint_url,
-                      local_model: m.model_id,
-                    }))
-                  }
-                  className="rounded-lg border border-white/10 bg-zinc-950/70 px-2 py-1 text-[10px] text-zinc-200 hover:border-emerald-400/50"
-                >
-                  {m.model_id} ({m.backend}
-                  {m.is_vision_capable ? ' · vision' : ''})
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-3 flex items-center justify-between gap-3">
+        {/* Collapsible Advanced Configuration */}
+        <section className="rounded-[8px] border border-[#DFDDD5] bg-[#FFFFFF]">
           <button
             type="button"
-            onClick={() => void handleHealthCheck()}
-            className="rounded-lg border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-medium hover:bg-white/10"
+            onClick={() => setAdvancedOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-5 py-3 text-left"
           >
-            Test Connection
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#52525A]">
+              Advanced Runtime, Safety &amp; Instructions
+            </span>
+            <IconChevron size={14} open={advancedOpen} className="text-[#52525A]" />
           </button>
-          {healthMsg && <span className="truncate text-[11px] text-zinc-300">{healthMsg}</span>}
-        </div>
-      </section>
 
-      {/* Global Hotkey & Startup */}
-      <section className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-          <Keyboard className="h-4 w-4 text-violet-400" />
-          Global Shortcut &amp; Startup
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {HOTKEY_OPTIONS.map((hk) => (
-            <button
-              key={hk}
-              type="button"
-              onClick={() => void handleHotkeyChange(hk)}
-              className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                settings.global_hotkey === hk
-                  ? 'border-violet-400/60 bg-violet-500/15 text-violet-200'
-                  : 'border-white/8 bg-white/[0.02] text-zinc-300 hover:bg-white/[0.05]'
-              }`}
-            >
-              {hk}
-            </button>
-          ))}
-        </div>
-        <label className="mt-3 flex items-center justify-between text-xs">
-          <span className="text-zinc-300">Launch Pilot Zero on Windows startup</span>
-          <input
-            type="checkbox"
-            checked={settings.autostart_enabled}
-            onChange={(e) => void handleAutostartToggle(e.target.checked)}
-          />
-        </label>
-        <div className="mt-3 border-t border-white/8 pt-3">
-          <label className="flex items-center justify-between gap-3 text-xs">
-            <span className="text-zinc-300">
-              Recording Mode (Show HUD in Screen Capture)
-              <span className="block text-[11px] text-zinc-500">
-                Uses <code className="text-zinc-400">WDA_NONE</code> so OBS Studio &amp; Snipping Tool record rings, arrows, and amber safety gates.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={settings.recording_mode}
-              onChange={(e) => void handleRecordingModeToggle(e.target.checked)}
-            />
-          </label>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] text-zinc-400">
-              Test all live overlays, captions &amp; Safety Gate without an API key.
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleRunUiPreview()}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#FF4F00]/45 bg-[#FF4F00]/15 px-3 py-1.5 text-xs font-medium text-[#F4F4F0] hover:bg-[#FF4F00]/25"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Run 12s UI Preview
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* OS Keyring Vault */}
-      <section className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-          <KeyRound className="h-4 w-4 text-amber-400" />
-          API Key Vault (OS Native Keyring)
-        </div>
-        <div className="mt-3 space-y-2.5 text-xs">
-          <div className="flex items-center gap-2">
-            <input
-              type="password"
-              value={geminiKeyInput}
-              onChange={(e) => setGeminiKeyInput(e.target.value)}
-              placeholder={
-                secrets.has_gemini_key ? '•••••••• (stored in Keyring)' : 'Enter Gemini API key'
-              }
-              className="flex-1 rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 outline-none focus:border-cyan-400/60"
-            />
-            <button
-              type="button"
-              onClick={() => void handleSaveGeminiKey()}
-              className="rounded-lg bg-cyan-500/25 px-3 py-2 font-medium text-cyan-200 hover:bg-cyan-500/35"
-            >
-              Save
-            </button>
-            {secrets.has_gemini_key && (
-              <button
-                type="button"
-                onClick={() => void handleDeleteGeminiKey()}
-                className="rounded-lg bg-rose-500/20 p-2 text-rose-300 hover:bg-rose-500/30"
-                title="Delete stored key"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="password"
-              value={localKeyInput}
-              onChange={(e) => setLocalKeyInput(e.target.value)}
-              placeholder={
-                secrets.has_local_key
-                  ? '•••••••• (stored in Keyring)'
-                  : 'Optional local server bearer token'
-              }
-              className="flex-1 rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 outline-none focus:border-cyan-400/60"
-            />
-            <button
-              type="button"
-              onClick={() => void handleSaveLocalKey()}
-              className="rounded-lg bg-white/10 px-3 py-2 font-medium text-zinc-200 hover:bg-white/20"
-            >
-              Save
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Speed Presets & Hybrid Routing */}
-      <section className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-          <Cpu className="h-4 w-4 text-emerald-400" />
-          Speed Preset &amp; Hybrid Cascade
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {(
-            [
-              ['deliberate', 'Deliberate', '450ms settle · max accuracy'],
-              ['balanced', 'Balanced', '160ms settle · speculative'],
-              ['fast', 'Fast', '45ms settle · lowest latency'],
-            ] as Array<[SpeedPreset, string, string]>
-          ).map(([id, label, desc]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSettings((s) => ({ ...s, speed_preset: id }))}
-              className={`rounded-xl border p-2.5 text-left transition ${
-                settings.speed_preset === id
-                  ? 'border-emerald-400/60 bg-emerald-500/12'
-                  : 'border-white/8 bg-white/[0.02] hover:bg-white/[0.05]'
-              }`}
-            >
-              <div className="text-xs font-semibold">{label}</div>
-              <div className="mt-0.5 text-[10px] text-zinc-400">{desc}</div>
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-3 space-y-2 text-xs">
-          <label className="flex items-center justify-between">
-            <span className="text-zinc-300">Enable A11y Tree Fast-Path (&lt;15ms deterministic)</span>
-            <input
-              type="checkbox"
-              checked={settings.enable_a11y_fast_path}
-              onChange={(e) =>
-                setSettings((s) => ({ ...s, enable_a11y_fast_path: e.target.checked }))
-              }
-            />
-          </label>
-          <label className="flex items-center justify-between">
-            <span className="text-zinc-300">Enable Debug Trace (writes screenshots to disk)</span>
-            <input
-              type="checkbox"
-              checked={settings.debug_trace_enabled}
-              onChange={(e) =>
-                setSettings((s) => ({ ...s, debug_trace_enabled: e.target.checked }))
-              }
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* Safety Controls */}
-      <section className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <div className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-          <ShieldCheck className="h-4 w-4 text-amber-400" />
-          Human Safety Gate
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-          <label className="col-span-2 flex items-center justify-between">
-            <span className="text-zinc-300">
-              Require amber approval for passwords, payments, send, sudo/rm, registry edits
-            </span>
-            <input
-              type="checkbox"
-              checked={settings.enable_safety_gate}
-              onChange={(e) => setSettings((s) => ({ ...s, enable_safety_gate: e.target.checked }))}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-400">Mouse preemption threshold (px)</span>
-            <input
-              type="number"
-              min={5}
-              max={200}
-              value={settings.human_preemption_distance_px}
-              onChange={(e) =>
-                setSettings((s) => ({
-                  ...s,
-                  human_preemption_distance_px: Number(e.target.value) || 15,
-                }))
-              }
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-400">Esc × 2 kill-switch window (ms)</span>
-            <input
-              type="number"
-              min={250}
-              max={3000}
-              value={settings.kill_switch_double_esc_ms}
-              onChange={(e) =>
-                setSettings((s) => ({
-                  ...s,
-                  kill_switch_double_esc_ms: Number(e.target.value) || 1000,
-                }))
-              }
-              className="rounded-lg border border-white/10 bg-zinc-950 px-2.5 py-2 outline-none"
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* Collapsible Live Telemetry Panel */}
-      <section className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <button
-          type="button"
-          onClick={() => setTelemetryOpen((v) => !v)}
-          className="flex w-full items-center justify-between text-sm font-medium text-zinc-100"
-        >
-          <span className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-cyan-400" />
-            Live Telemetry
-          </span>
-          {telemetryOpen ? (
-            <ChevronDown className="h-4 w-4 text-zinc-400" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-zinc-400" />
-          )}
-        </button>
-        {telemetryOpen && (
-          <div className="mt-3 grid grid-cols-4 gap-2 text-xs">
-            {(
-              [
-                ['Capture', `${snapshot.telemetry.capture_ms}ms`],
-                ['A11y', `${snapshot.telemetry.a11y_ms}ms`],
-                ['Model TTFT', `${snapshot.telemetry.model_ttft_ms}ms`],
-                ['Action', `${snapshot.telemetry.action_ms}ms`],
-                ['A11y Hits', `${snapshot.telemetry.a11y_fast_path_hits}`],
-                ['VLM Fallbacks', `${snapshot.telemetry.vision_fallbacks}`],
-                ['Stuck Recoveries', `${snapshot.telemetry.stuck_recoveries}`],
-                ['Static Dropped', `${snapshot.frames_dropped_static}`],
-              ] as Array<[string, string]>
-            ).map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-white/8 bg-zinc-950/70 p-2">
-                <div className="text-[10px] text-zinc-400">{k}</div>
-                <div className="mt-0.5 font-mono text-xs font-semibold text-zinc-100">{v}</div>
+          {advancedOpen && (
+            <div className="flex flex-col gap-4 border-t border-[#DFDDD5] p-5 text-[12px]">
+              {/* Speed presets */}
+              <div>
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                  Speed Preset
+                </span>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['deliberate', 'Deliberate', '450ms settle'],
+                      ['balanced', 'Balanced', '160ms settle'],
+                      ['fast', 'Fast', '45ms settle'],
+                    ] as Array<[SpeedPreset, string, string]>
+                  ).map(([id, label, desc]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setSettings((s) => ({ ...s, speed_preset: id }))}
+                      className={`pz-btn rounded-[4px] border p-2 text-left ${
+                        settings.speed_preset === id
+                          ? 'border-[#111113] bg-[#F3F2EE]'
+                          : 'border-[#DFDDD5] bg-[#FFFFFF] hover:bg-[#F9F9F8]'
+                      }`}
+                    >
+                      <div className="font-semibold text-[#111113]">{label}</div>
+                      <div className="font-mono text-[10px] text-[#787774]">{desc}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
 
-      {/* Custom Instructions */}
-      <section className="mt-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <label className="flex flex-col gap-2 text-xs">
-          <span className="text-sm font-medium text-zinc-100">Custom Instructions</span>
-          <textarea
-            rows={3}
-            value={settings.custom_instructions}
-            onChange={(e) => setSettings((s) => ({ ...s, custom_instructions: e.target.value }))}
-            placeholder="Optional persistent preferences (e.g., always prefer keyboard shortcuts, keep callouts terse)."
-            className="rounded-lg border border-white/10 bg-zinc-950 p-2.5 text-zinc-100 outline-none focus:border-cyan-400/60"
-          />
-        </label>
-      </section>
+              {/* Toggles */}
+              <div className="flex flex-col gap-2.5 border-t border-[#DFDDD5] pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#111113]">A11y Tree Fast-Path (&lt;15ms deterministic)</span>
+                  <Switch
+                    checked={settings.enable_a11y_fast_path}
+                    onChange={(v) =>
+                      setSettings((s) => ({ ...s, enable_a11y_fast_path: v }))
+                    }
+                    ariaLabel="Enable A11y Fast-Path"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#111113]">Tier-2 Human Safety Gate</span>
+                  <Switch
+                    checked={settings.enable_safety_gate}
+                    onChange={(v) => setSettings((s) => ({ ...s, enable_safety_gate: v }))}
+                    ariaLabel="Enable Safety Gate"
+                    accent="orange"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#111113]">Debug Trace (writes screenshots to disk)</span>
+                  <Switch
+                    checked={settings.debug_trace_enabled}
+                    onChange={(v) =>
+                      setSettings((s) => ({ ...s, debug_trace_enabled: v }))
+                    }
+                    ariaLabel="Enable Debug Trace"
+                  />
+                </div>
+              </div>
 
-      <div className="mt-5 flex justify-end">
+              {/* Numeric thresholds */}
+              <div className="grid grid-cols-2 gap-3 border-t border-[#DFDDD5] pt-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                    Preemption Threshold (px)
+                  </span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={200}
+                    value={settings.human_preemption_distance_px}
+                    onChange={(e) =>
+                      setSettings((s) => ({
+                        ...s,
+                        human_preemption_distance_px: Number(e.target.value) || 15,
+                      }))
+                    }
+                    className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-[#FF4F00]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                    Kill-Switch Window (ms)
+                  </span>
+                  <input
+                    type="number"
+                    min={250}
+                    max={3000}
+                    value={settings.kill_switch_double_esc_ms}
+                    onChange={(e) =>
+                      setSettings((s) => ({
+                        ...s,
+                        kill_switch_double_esc_ms: Number(e.target.value) || 1000,
+                      }))
+                    }
+                    className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-[#FF4F00]"
+                  />
+                </label>
+              </div>
+
+              {/* Optional local token */}
+              <div className="flex items-center gap-2 border-t border-[#DFDDD5] pt-3">
+                <input
+                  type="password"
+                  value={localKeyInput}
+                  onChange={(e) => setLocalKeyInput(e.target.value)}
+                  placeholder={
+                    secrets.has_local_key
+                      ? 'Local bearer token stored'
+                      : 'Optional local server bearer token'
+                  }
+                  className="min-w-0 flex-1 rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-[#FF4F00]"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleSaveLocalKey()}
+                  className="pz-btn rounded-[4px] border border-[#DFDDD5] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-medium text-[#111113] hover:bg-[#F3F2EE]"
+                >
+                  Save Token
+                </button>
+              </div>
+
+              {/* Custom instructions */}
+              <label className="flex flex-col gap-1.5 border-t border-[#DFDDD5] pt-3">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#787774]">
+                  Custom Instructions
+                </span>
+                <textarea
+                  rows={3}
+                  value={settings.custom_instructions}
+                  onChange={(e) =>
+                    setSettings((s) => ({ ...s, custom_instructions: e.target.value }))
+                  }
+                  placeholder="Optional persistent preferences (e.g. prefer keyboard shortcuts, keep callouts terse)."
+                  className="rounded-[4px] border border-[#DFDDD5] bg-[#F9F9F8] p-2.5 font-mono text-[11px] text-[#111113] outline-none focus:border-[#FF4F00]"
+                />
+              </label>
+
+              {/* Additional telemetry details */}
+              <div className="grid grid-cols-4 gap-2 border-t border-[#DFDDD5] pt-3 font-mono text-[10px] text-[#52525A]">
+                <div>A11Y MS: {snapshot.telemetry.a11y_ms}</div>
+                <div>ACTION MS: {snapshot.telemetry.action_ms}</div>
+                <div>STUCK REC: {snapshot.telemetry.stuck_recoveries}</div>
+                <div>DROPPED: {snapshot.frames_dropped_static}</div>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Footer Save Bar */}
+      <footer className="mt-4 flex items-center justify-between border-t border-[#DFDDD5] pt-4">
+        <span className="flex items-center gap-1.5 font-mono text-[10px] text-[#787774]">
+          <IconRefresh size={12} />
+          Changes apply immediately on save
+        </span>
         <button
           type="button"
           onClick={() => void saveSettings()}
-          className="rounded-xl bg-cyan-500 px-5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-cyan-400"
+          className="pz-btn rounded-[4px] bg-[#111113] px-4 py-2 text-[12px] font-semibold text-[#F4F4F0] hover:opacity-90"
         >
           Save Settings
         </button>
-      </div>
+      </footer>
     </div>
   );
 }

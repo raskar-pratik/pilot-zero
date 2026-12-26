@@ -2860,7 +2860,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "keyring",
@@ -2890,7 +2890,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-a11y"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "pilotzero-core",
  "serde",
@@ -2900,7 +2900,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-audio"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "cpal",
  "ringbuf",
@@ -2912,7 +2912,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-capture"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "fast_image_resize",
  "jpeg-encoder",
@@ -2926,7 +2926,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2936,7 +2936,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-input"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "once_cell",
  "pilotzero-core",
@@ -2947,7 +2947,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-llm"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2966,7 +2966,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-safety"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "hmac",
  "once_cell",
@@ -2982,7 +2982,7 @@ dependencies = [
 
 [[package]]
 name = "pilotzero-tests"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

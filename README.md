@@ -8,13 +8,13 @@
 
 ---
 
-## Release Downloads (`v1.0.0`)
+## Release Downloads (`v1.0.1`)
 
-Grab ready-to-run Windows binaries directly from [GitHub Releases](https://github.com/raskar-pratik/pilot-zero/releases/tag/v1.0.0):
+Grab ready-to-run Windows binaries directly from [GitHub Releases](https://github.com/raskar-pratik/pilot-zero/releases/tag/v1.0.1):
 
 | Artifact | Best For | Notes |
 |---|---|---|
-| **`Pilot Zero_1.0.0_x64-setup.exe`** | Recommended installer | Per-user NSIS setup (no admin UAC required), Start Menu & tray integration |
+| **`Pilot Zero_1.0.1_x64-setup.exe`** | Recommended installer | Per-user NSIS setup (no admin UAC required), Start Menu & tray integration |
 | **`pilotzero.exe`** | Zero-DLL portable | Single standalone executable, zero companion DLLs |
 
 It sees your desktop continuously, listens and speaks with full-duplex barge-in, acts deterministically via native Accessibility APIs before falling back to vision grounding, and protects you with a hardware-isolated kill switch and 2-tier safety gate.
